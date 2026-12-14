@@ -121,17 +121,25 @@ document.addEventListener('DOMContentLoaded', function() {
         let locationMarker;
         let lastSearchAt = 0;
 
-        document.getElementById('clear-club-form').addEventListener('click', () => {
-            submitForm.reset();
-            formattedRow.value = '';
-            copyStatus.textContent = '';
-            addressResults.replaceChildren();
+        const clearLocation = () => {
+            coordsInput.value = '';
+            coordsInput.dispatchEvent(new Event('input', { bubbles: true }));
             mapStatus.textContent = 'Klicke auf die Karte, um den Treffpunkt auszuwählen.';
             if (locationMarker) {
                 locationMarker.remove();
                 locationMarker = undefined;
             }
+        };
+
+        document.getElementById('clear-club-form').addEventListener('click', () => {
+            submitForm.reset();
+            addressResults.replaceChildren();
+            clearLocation();
+            formattedRow.value = '';
+            copyStatus.textContent = '';
         });
+
+        document.getElementById('club-coords-reset-button').addEventListener('click', clearLocation);
 
         const selectLocation = (lat, lon) => {
             const location = [lat, lon];

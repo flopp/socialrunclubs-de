@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"fmt"
 	"math"
 
 	"github.com/flopp/go-coordsparser"
@@ -11,12 +12,28 @@ type LatLon struct {
 	Lon float64
 }
 
+// Validate checks if the coordinates are within valid ranges:
+// latitude: -90 to 90, longitude: -180 to 180
+func (ll LatLon) Validate() error {
+	if ll.Lat < -90 || ll.Lat > 90 {
+		return fmt.Errorf("latitude %f out of range [-90, 90]", ll.Lat)
+	}
+	if ll.Lon < -180 || ll.Lon > 180 {
+		return fmt.Errorf("longitude %f out of range [-180, 180]", ll.Lon)
+	}
+	return nil
+}
+
 func ParseLatLon(input string) (LatLon, error) {
 	lat, lon, err := coordsparser.Parse(input)
 	if err != nil {
 		return LatLon{}, err
 	}
-	return LatLon{Lat: lat, Lon: lon}, nil
+	result := LatLon{Lat: lat, Lon: lon}
+	if err := result.Validate(); err != nil {
+		return LatLon{}, err
+	}
+	return result, nil
 }
 
 func deg2rad(d float64) float64 {

@@ -109,6 +109,46 @@ func TestParseLatLon(t *testing.T) {
 				return math.Abs(ll.Lat-(-33.8688)) < 0.0001 && math.Abs(ll.Lon-151.2093) < 0.0001
 			},
 		},
+		{
+			name:      "latitude out of range",
+			input:     "91.0, 13.4050",
+			expectErr: true,
+		},
+		{
+			name:      "latitude too negative",
+			input:     "-91.0, 13.4050",
+			expectErr: true,
+		},
+		{
+			name:      "longitude out of range",
+			input:     "52.5200, 181.0",
+			expectErr: true,
+		},
+		{
+			name:      "longitude too negative",
+			input:     "52.5200, -181.0",
+			expectErr: true,
+		},
+		{
+			name:      "valid edge case lat 90",
+			input:     "90.0, 13.4050",
+			expectErr: false,
+		},
+		{
+			name:      "valid edge case lat -90",
+			input:     "-90.0, 13.4050",
+			expectErr: false,
+		},
+		{
+			name:      "valid edge case lon 180",
+			input:     "52.5200, 180.0",
+			expectErr: false,
+		},
+		{
+			name:      "valid edge case lon -180",
+			input:     "52.5200, -180.0",
+			expectErr: false,
+		},
 	}
 
 	for _, tt := range tests {
@@ -125,6 +165,72 @@ func TestParseLatLon(t *testing.T) {
 				if tt.checkFunc != nil && !tt.checkFunc(result) {
 					t.Errorf("ParseLatLon(%q) returned %+v, check failed", tt.input, result)
 				}
+			}
+		})
+	}
+}
+
+func TestLatLonValidate(t *testing.T) {
+	tests := []struct {
+		name      string
+		latlon    LatLon
+		expectErr bool
+	}{
+		{
+			name:      "valid coordinates",
+			latlon:    LatLon{Lat: 52.5200, Lon: 13.4050},
+			expectErr: false,
+		},
+		{
+			name:      "latitude at max",
+			latlon:    LatLon{Lat: 90.0, Lon: 0.0},
+			expectErr: false,
+		},
+		{
+			name:      "latitude at min",
+			latlon:    LatLon{Lat: -90.0, Lon: 0.0},
+			expectErr: false,
+		},
+		{
+			name:      "longitude at max",
+			latlon:    LatLon{Lat: 0.0, Lon: 180.0},
+			expectErr: false,
+		},
+		{
+			name:      "longitude at min",
+			latlon:    LatLon{Lat: 0.0, Lon: -180.0},
+			expectErr: false,
+		},
+		{
+			name:      "latitude too high",
+			latlon:    LatLon{Lat: 90.1, Lon: 0.0},
+			expectErr: true,
+		},
+		{
+			name:      "latitude too low",
+			latlon:    LatLon{Lat: -90.1, Lon: 0.0},
+			expectErr: true,
+		},
+		{
+			name:      "longitude too high",
+			latlon:    LatLon{Lat: 0.0, Lon: 180.1},
+			expectErr: true,
+		},
+		{
+			name:      "longitude too low",
+			latlon:    LatLon{Lat: 0.0, Lon: -180.1},
+			expectErr: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := tt.latlon.Validate()
+			if tt.expectErr && err == nil {
+				t.Errorf("Validate() expected error, got none")
+			}
+			if !tt.expectErr && err != nil {
+				t.Errorf("Validate() got unexpected error: %v", err)
 			}
 		})
 	}

@@ -564,7 +564,7 @@ func processCitiesSheet(sheetName string, rows [][]string, data *Data) error {
 		return fmt.Errorf("sheet is empty")
 	}
 
-	required := []string{"NAME"}
+	required := []string{"NAME", "COORDINATES", "USED"}
 	colIdx, err := googlesheetswrapper.ExtractHeader(rows[:1], required, false)
 	if err != nil {
 		return err
@@ -572,11 +572,16 @@ func processCitiesSheet(sheetName string, rows [][]string, data *Data) error {
 
 	cities := make(map[string]struct{})
 	cityList := make([]string, 0)
+	cityCoords := make(map[string]string)
 
 	for index, row := range rows[1:] {
 		name := ""
+		coords := ""
 
 		if name, err = getVal("NAME", row, colIdx); err != nil {
+			return fmt.Errorf("row %d: %v", index+2, err)
+		}
+		if coords, err = getVal("COORDINATES", row, colIdx); err != nil {
 			return fmt.Errorf("row %d: %v", index+2, err)
 		}
 		if name == "" {
@@ -586,6 +591,9 @@ func processCitiesSheet(sheetName string, rows [][]string, data *Data) error {
 		if _, found := cities[name]; !found {
 			cities[name] = struct{}{}
 			cityList = append(cityList, name)
+			if coords != "" {
+				cityCoords[name] = coords
+			}
 		} else {
 			log.Printf("CITIES row %d: duplicate city name: %q", index+2, name)
 		}
@@ -607,9 +615,29 @@ func processCitiesSheet(sheetName string, rows [][]string, data *Data) error {
 				Name:                 name,
 				SizeIndexWithoutClub: indexWithoutClub,
 			}
+			if coords, found := cityCoords[name]; found {
+				latlon, err := utils.ParseLatLon(coords)
+				if err != nil {
+					log.Printf("CITIES: invalid coordinates for city %q: %q", name, coords)
+				} else {
+					city.LatLon = &latlon
+				}
+			}
 			data.Cities = append(data.Cities, city)
 			data.CityMap[city.Name] = city
 			indexWithoutClub++
+		} else {
+			// city already exists (from clubs), update coordinates if provided
+			if coords, found := cityCoords[name]; found {
+				if city := data.CityMap[name]; city.LatLon == nil {
+					latlon, err := utils.ParseLatLon(coords)
+					if err != nil {
+						log.Printf("CITIES: invalid coordinates for city %q: %q", name, coords)
+					} else {
+						city.LatLon = &latlon
+					}
+				}
+			}
 		}
 	}
 
